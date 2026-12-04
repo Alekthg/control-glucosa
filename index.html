@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi control de glucosa</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--sub:#f1f3f6;--tx:#14181f;--mu:#6b7280;--bd:#e7eaee;--pr:#2563eb;--ok:#16a34a;--ok-s:#e8f6ee;--wn:#d97706;--wn-s:#fdf2e0;--bad:#dc2626;--bad-s:#fdeaea;color-scheme:light;padding-top:env(safe-area-inset-top,0px)}
+:root[data-theme=dark]{--bg:#0d1117;--card:#161b22;--sub:#1d242d;--tx:#eef1f5;--mu:#8b95a3;--bd:#252d38;--pr:#5b9bff;--ok:#3ccf8e;--ok-s:#12281f;--wn:#f0a93b;--wn-s:#2b2112;--bad:#f27d7d;--bad-s:#2e1717;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:auto;padding:18px 16px calc(92px + env(safe-area-inset-bottom,0px))}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+h1{font-size:20px;margin:0;font-weight:700}h2{font-size:17px;margin:0 0 10px;font-weight:700}
+.mu{color:var(--mu);font-size:14px}
+.ib{background:var(--card);border:1px solid var(--bd);border-radius:12px;width:42px;height:42px;font-size:17px;color:var(--tx)}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:20}
+.tabs button{flex:1;border:0;background:none;color:var(--mu);font-family:inherit;font-weight:600;font-size:12px;line-height:1.2;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabs button i{font-style:normal;font-size:21px}.tabs button.on{color:var(--pr)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px;margin:12px 0}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.nav button{width:44px;height:44px;border-radius:12px;border:0;background:var(--sub);color:var(--tx);font-size:22px}
+.nav h2{margin:0;text-transform:capitalize;text-align:center}
+.prog{height:5px;background:var(--bd);border-radius:9px;overflow:hidden;margin:0 0 4px}.prog div{height:100%;background:var(--pr)}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.cells{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cell{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 6px;border:0;border-radius:14px;background:var(--sub);color:var(--tx);font:inherit;cursor:pointer}
+.cell:active,.xrow:active{opacity:.7}
+.num{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.xrow{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 14px;border:0;border-radius:12px;background:var(--sub);color:var(--tx);font:inherit;margin-top:8px}
+label{display:block;font-weight:600;margin:14px 0 5px;font-size:13px;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
+input,select{width:100%;padding:12px;font-size:17px;border:1px solid var(--bd);border-radius:12px;background:var(--sub);color:var(--tx);outline:none;font-family:inherit}
+input:focus,select:focus{border-color:var(--pr)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.q{display:flex;gap:6px;margin-top:8px}.q button{flex:1;padding:11px;border:0;border-radius:10px;background:var(--sub);color:var(--tx);font-weight:600;font-size:16px}
+.btn{padding:14px;border-radius:14px;border:0;background:var(--pr);color:#fff;font-family:inherit;font-weight:600;font-size:17px;width:100%;margin-top:12px}
+.btn.s{background:var(--sub);color:var(--tx)}.btn.d{background:var(--bad-s);color:var(--bad)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;margin-top:12px}
+.cal div{padding:9px 0;border-radius:11px;font-size:15px}.cal .h{color:var(--mu);font-size:13px;font-weight:600;padding:0}
+.cal .d{cursor:pointer;background:var(--sub)}.cal .sel{outline:2px solid var(--pr)}.cal .tod b{color:var(--pr)}
+.msg{padding:12px 14px;border-radius:14px;margin:10px 0;font-size:15px;background:var(--wn-s);color:var(--tx)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:15px}
+.row:last-child{border:0}.row>span:first-child{color:var(--mu)}
+.big{font-size:34px;font-weight:700;letter-spacing:-.02em}
+.tir{display:flex;height:9px;border-radius:9px;overflow:hidden;gap:2px;margin:12px 0 6px}
+.rt{width:100%;border-collapse:collapse;font-size:14px}.rt th{text-align:left;color:var(--mu);font-size:12px;padding:6px 4px;border-bottom:2px solid var(--mu)}.rt td{padding:7px 4px;border-top:1px solid var(--bd);vertical-align:top}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600;color:var(--pr);padding:6px 0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:50;padding:10px}
+.box{background:var(--card);border-radius:22px;padding:18px;width:100%;max-width:520px;max-height:92vh;overflow-y:auto}
+@media(min-width:600px){.modal{align-items:center}}
+#toast{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:11px 18px;border-radius:99px;font-size:14px;font-weight:600;z-index:100;max-width:90vw;text-align:center}
+.hide{display:none!important}
+@media print{:root:root:root{--bg:#fff;--card:#fff;--sub:#f4f4f4;--tx:#000;--mu:#555;--bd:#ddd}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.tabs,.noprint,.modal,#toast,header{display:none!important}.card{border:0;padding:0}main{padding:0;max-width:none}thead{display:table-header-group}tr{break-inside:avoid}}
+</style></head><body><main>
+<header><div><h1>🩸 Control de glucosa</h1><div id="us" class="mu"></div></div><button class="ib noprint" onclick="toggleTheme()" title="Tema">🌓</button></header>
+<div id="v"></div>
+<nav class="tabs noprint"><button data-t="hoy"><i>📅</i>Día</button><button data-t="mes"><i>🗓️</i>Mes</button><button data-t="est"><i>📊</i>Datos</button><button data-t="resp"><i>⚙️</i>Ajustes</button></nav>
+<div class="modal hide" id="form"></div>
+<div id="toast" class="hide"></div>
+</main>
+<script>
+const SLOTS=[["des_a","Desayuno","15 min antes"],["des_d","Desayuno","2 h después"],["com_a","Comida","15 min antes"],["com_d","Comida","2 h después"],["cen_a","Cena","15 min antes"],["cen_d","Cena","2 h después"]];
+const MEALS=[["des","Desayuno","☀️","el desayuno"],["com","Comida","🍽️","la comida"],["cen","Cena","🌙","la cena"]];
+const TAGS=["Extra","En ayunas","Antes de dormir","Madrugada","Síntomas de bajo","Antes de ejercicio","Después de ejercicio"];
+const MES=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+const $=s=>document.querySelector(s);
+let db,useMem=false,tab="hoy",day=iso(new Date()),tdy=day,mon=new Date(),repDays=30;mon.setDate(1);
+const mem={};
+let cfg={lo:70,hi:180,hb:130,name:"",doc:"",u:["Yo"],cur:"Yo",rem:false,theme:"",last:0,t:["07:30","13:00","19:00"]};
+
+/* ---------- utilidades ---------- */
+function iso(d){return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
+function esc(s){return String(s||"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
+function fd(f){return +f.slice(8)+"-"+MES[+f.slice(5,7)-1]}
+function addMin(h,m){const[a,b]=h.split(":").map(Number),x=((a*60+b+m)%1440+1440)%1440;return String(x/60|0).padStart(2,"0")+":"+String(x%60).padStart(2,"0")}
+const dueD=a=>addMin(a.ini||addMin(a.hora,15),120);
+const sg=n=>n>0?"+"+n:n<0?"−"+-n:"0";
+function toast(m,ms=3200,a){const t=$("#toast");t.textContent=m;if(a){const b=document.createElement("button");b.textContent=a[0];b.style.cssText="margin-left:10px;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline";b.onclick=()=>{t.classList.add("hide");a[1]()};t.append(b)}t.classList.remove("hide");clearTimeout(window._tt);window._tt=setTimeout(()=>t.classList.add("hide"),ms)}
+function avg(a){return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null}
+const lim=s=>s&&s.endsWith("_a")?cfg.hb:cfg.hi;
+function col(g,s){const h=lim(s);return g<cfg.lo?"var(--bad)":g<=h?"var(--ok)":g<=h+70?"var(--wn)":"var(--bad)"}
+const flag=(g,s)=>g<cfg.lo?" ↓":g>lim(s)?" ↑":"";
+function note(g,s){const h=lim(s);return g<cfg.lo?"⚠️ Glucosa baja. Sigue las indicaciones de tu médico/a.":g<=h?"✅ En rango":g<=h+70?"🟠 Glucosa alta":"🔴 Muy alta, consulta tu plan médico"}
+const byDate=(a,b)=>(a.fecha+(a.hora||""))<(b.fecha+(b.hora||""))?-1:1;
+function dl(name,txt,type){const u=URL.createObjectURL(new Blob([txt],{type})),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+const slotName=k=>{const s=SLOTS.find(x=>x[0]==k);return s?s[1]+" "+s[2]:"Extra"};
+function rel(r){const m=MEALS.find(x=>r.slot.startsWith(x[0]+"_")),h=r.hora||"--:--";
+ if(m)return r.slot.endsWith("_a")?h+" · 15 min antes de iniciar "+m[3]+(r.ini?" (inició "+r.ini+")":""):h+" · 2 h después de iniciar "+m[3];
+ return h+" · "+(r.tag||"Medición extra")}
+const inP=R=>R.filter(r=>r.fecha>=iso(new Date(Date.now()-(repDays-1)*864e5)));
+const psel=()=>`<div class="noprint card" style="margin-top:0"><label style="margin-top:0">Periodo</label><select onchange="repDays=+this.value;render()">${[7,14,30,90].map(d=>`<option value="${d}" ${repDays==d?"selected":""}>Últimos ${d} días</option>`).join("")}</select></div>`;
+
+/* ---------- diálogos propios ---------- */
+function dlg(h){const f=$("#form");f.classList.remove("hide");f.innerHTML='<div class="box">'+h+'</div>'}
+function ask(msg,label,fn){window._f=fn;dlg(`<h2>${msg}</h2><button class="btn d" onclick="_f()">${label}</button><button class="btn s" onclick="render()">Cancelar</button>`)}
+function alertBox(msg){dlg(`<h2>⚠️ Atención</h2><p style="font-size:17px">${msg}</p><button class="btn" onclick="render()">Entendido</button>`)}
+
+/* ---------- base de datos ---------- */
+function openDB(){return new Promise(r=>{try{const q=indexedDB.open("glucosa",2);
+ q.onupgradeneeded=()=>{["reg","cfg"].forEach(n=>{if(!q.result.objectStoreNames.contains(n))q.result.createObjectStore(n,{keyPath:"id"})})};
+ q.onsuccess=()=>{db=q.result;r()};q.onerror=q.onblocked=()=>{useMem=true;r()}}catch(e){useMem=true;r()}})}
+const tx=(s,m,f)=>new Promise(r=>{if(useMem||!db)return r(null);try{const t=db.transaction(s,m),o=f(t.objectStore(s));t.oncomplete=()=>r(o&&"result" in o?o.result:true);t.onerror=t.onabort=()=>r(null)}catch(e){r(null)}});
+async function put(x){mem[x.id]=x;return useMem?true:!!(await tx("reg","readwrite",s=>s.put(x)))}
+async function del(id){delete mem[id];return tx("reg","readwrite",s=>s.delete(id))}
+async function allRaw(){return useMem?Object.values(mem):(await tx("reg","readonly",s=>s.getAll()))||Object.values(mem)}
+const uk=s=>cfg.cur=="Yo"?s:cfg.cur+"|"+s;
+async function all(){return (await allRaw()).filter(x=>(x.u||"Yo")==cfg.cur)}
+function fixT(){if(!Array.isArray(cfg.t))cfg.t=["07:30","13:00","19:00"];if(cfg.t.length>3)cfg.t=[cfg.t[0],cfg.t[2],cfg.t[4]]}
+async function loadCfg(){let o=null;try{o=JSON.parse(localStorage.getItem("cfg"))}catch(e){}const d=await tx("cfg","readonly",s=>s.get("main"));if(d&&d.v)o=d.v;if(o)Object.assign(cfg,o);fixT()}
+function sv(){try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}tx("cfg","readwrite",s=>s.put({id:"main",v:cfg}))}
+
+/* ---------- tema ---------- */
+const dark=()=>cfg.theme?cfg.theme=="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+function applyTheme(){document.documentElement.dataset.theme=dark()?"dark":"light"}
+function toggleTheme(){cfg.theme=dark()?"light":"dark";applyTheme();sv()}
+
+/* ---------- navegación ---------- */
+function go(n){const d=new Date(day+"T12:00");d.setDate(d.getDate()+n);day=iso(d);render()}
+function mm(n){mon=new Date(mon.getFullYear(),mon.getMonth()+n,1);render()}
+async function rmAsk(id){const x=(await allRaw()).find(r=>r.id==id);ask("¿Borrar este registro?","Sí, borrar",async()=>{await del(id);await render();toast("Registro borrado",7000,["Deshacer",async()=>{if(x){await put(x);render()}}])})}
+async function render(){
+ document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==tab||(tab=="rep"&&b.dataset.t=="resp")));
+ $("#form").classList.add("hide");$("#us").textContent=cfg.cur=="Yo"?(cfg.name||""):cfg.cur;
+ const R=await all();
+ const ban=useMem?'<div class="msg noprint" style="background:var(--bad-s)">⚠️ Este navegador NO está guardando tus datos: se perderán al cerrar. Descarga un respaldo en Ajustes.</div>':"";
+ $("#v").innerHTML=ban+(tab=="hoy"?vDay(R):tab=="mes"?vMon(R):tab=="est"?vStat(R):tab=="rep"?vRep(R):vBack(R));
+}
+
+/* ---------- horarios, alertas y recordatorios ---------- */
+function sched(R,t){const o=[];MEALS.forEach(([k],i)=>{const a=R.find(r=>r.fecha==t&&r.slot==k+"_a");o.push({s:k+"_a",at:cfg.t[i]});o.push({s:k+"_d",at:a&&a.hora?dueD(a):null})});return o.filter(x=>x.at&&!R.some(r=>r.fecha==t&&r.slot==x.s))}
+function alerts(R){
+ const m=[],t=iso(new Date()),dA=f=>avg(R.filter(r=>r.fecha==f).map(r=>r.gluc));let c=0;
+ for(let i=0;i<7;i++){const a=dA(iso(new Date(Date.now()-i*864e5)));if(a==null){if(i==0)continue;break}if(a>cfg.hi)c++;else break}
+ if(c>=3)m.push("🔴 Llevas "+c+" días seguidos con promedio alto. Considera avisar a tu médico/a.");
+ if(R.some(r=>r.fecha==t&&r.gluc<cfg.lo))m.push("⚠️ Hoy tuviste una medición baja.");
+ const now=new Date().toTimeString().slice(0,5),due=sched(R,t).filter(x=>x.at<=now);
+ if(due.length&&day==t)m.push("⏰ Pendiente hoy: "+due.map(x=>slotName(x.s)).join(", "));
+ if(R.length&&Date.now()-cfg.last>7*864e5)m.push("💾 Hace más de una semana que no descargas un respaldo. <a href=\"#\" onclick=\"tab='resp';render();return false\">Hacerlo ahora</a>");
+ return m.map(x=>`<div class="msg noprint">${x}</div>`).join("")
+}
+setInterval(async()=>{
+ if(!cfg.rem)return;const t=iso(new Date()),now=new Date().toTimeString().slice(0,5),R=await all(),x=sched(R,t).find(x=>x.at==now);
+ if(!x||window._n==now+t+x.s)return;window._n=now+t+x.s;
+ try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
+ toast("🩸 Hora de medir: "+slotName(x.s),8000);
+ try{new Notification("🩸 Hora de medir",{body:slotName(x.s)})}catch(e){}
+ if($("#form").classList.contains("hide"))render();
+},20000);
+document.addEventListener("visibilitychange",()=>{const n=iso(new Date());if(!document.hidden&&n!=tdy){if(day==tdy)day=n;tdy=n;if($("#form").classList.contains("hide"))render()}});
+
+/* ---------- pantalla: día ---------- */
+function vDay(R){
+ const m={};R.filter(r=>r.fecha==day).forEach(r=>m[r.slot]=r);
+ const n=SLOTS.filter(s=>m[s[0]]).length,today=iso(new Date());
+ const cell=(k,lab)=>{const r=m[k],a=k.endsWith("_d")?m[k.slice(0,-1)+"a"]:null,hint=!r&&a&&a.hora?"⏰ "+dueD(a):"";
+  return `<button class="cell" onclick="edit('${k}')"><span class="mu">${lab}</span><span class="num" style="color:${r?col(r.gluc,k):"var(--mu)"}">${r?r.gluc+flag(r.gluc,k):"＋"}</span><span class="mu">${r?[r.hora,r.ins!=null?"💉 "+r.ins+"u":"",(r.comida||r.nota||(r.ejer&&r.ejer!="Ninguno"))?"📝":""].filter(Boolean).join(" · "):hint||"&nbsp;"}</span></button>`};
+ const meals=MEALS.map(([k,t,i])=>{const a=m[k+"_a"],d=m[k+"_d"],df=a&&d?d.gluc-a.gluc:null;
+  return `<div class="card"><div class="mh"><b>${i} ${t}</b>${df!=null?`<span class="mu">Cambio: ${sg(df)} mg/dL</span>`:""}</div><div class="cells">${cell(k+"_a","Antes · 15 min")}${cell(k+"_d","Después · 2 h")}</div></div>`}).join("");
+ const ex=R.filter(r=>r.fecha==day&&r.slot=="extra").sort(byDate).map(r=>`<button class="xrow" onclick="edit('x:${r.id}')"><span>${r.tag&&r.tag!="Extra"?esc(r.tag):"Extra"} · ${r.hora||""}${r.ins!=null?" · 💉 "+r.ins+"u":""}</span><b style="color:${col(r.gluc,"extra")}">${r.gluc}${flag(r.gluc,"extra")}</b></button>`).join("");
+ return alerts(R)+`<div class="nav"><button onclick="go(-1)">‹</button><div style="text-align:center"><h2>${new Date(day+"T12:00").toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"})}</h2><span class="mu">${n} de 6 registros${day==today?" · Hoy":""}</span></div><button onclick="go(1)">›</button></div><div class="prog"><div style="width:${n/6*100}%"></div></div>${day!=today?'<button class="btn s" style="margin-top:8px" onclick="day=iso(new Date());render()">Ir a hoy</button>':""}`+meals+ex+`<button class="btn s" onclick="edit('extra')">＋ Medición extra</button>`;
+}
+
+/* ---------- pantalla: mes ---------- */
+function vMon(R){
+ const y=mon.getFullYear(),m=mon.getMonth(),first=new Date(y,m,1).getDay(),dim=new Date(y,m+1,0).getDate(),today=iso(new Date());
+ let h=`<div class="card"><div class="nav"><button onclick="mm(-1)">‹</button><h2>${mon.toLocaleDateString("es-MX",{month:"long",year:"numeric"})}</h2><button onclick="mm(1)">›</button></div><div class="cal">`+["D","L","M","M","J","V","S"].map(x=>`<div class="h">${x}</div>`).join("")+"<div></div>".repeat(first);
+ for(let d=1;d<=dim;d++){const f=iso(new Date(y,m,d)),rs=R.filter(r=>r.fecha==f),n=rs.filter(r=>r.slot!="extra").length,low=rs.some(r=>r.gluc<cfg.lo||r.gluc>lim(r.slot)+70),hi=rs.some(r=>r.gluc>lim(r.slot));
+  const bg=rs.length?(low?"var(--bad-s)":hi?"var(--wn-s)":"var(--ok-s)"):"var(--sub)";
+  h+=`<div class="d ${f==day?"sel":""} ${f==today?"tod":""}" style="background:${bg}" onclick="day='${f}';tab='hoy';render()"><b>${d}</b><br><span style="font-size:12px" class="mu">${rs.length?n+"/6":"·"}</span></div>`}
+ return h+`</div><p class="mu" style="text-align:center;margin:12px 0 0">Verde: todo en rango · Ámbar: hubo valores altos · Rojo: hubo valores bajos o muy altos</p></div>`;
+}
+
+/* ---------- formulario ---------- */
+function stepG(d){const el=$("#g");if(el.value==="")return;const v=+el.value+d;if(v>=20&&v<=600)el.value=v}
+async function edit(slot){
+ const R=await all();let id,r={};const s=SLOTS.find(x=>x[0]==slot);
+ if(slot.startsWith("x:")){id=slot.slice(2);slot="extra";r=R.find(x=>x.id==id)||{}}
+ else if(slot=="extra")id=uk(day+"_extra"+Date.now());
+ else{id=uk(day+"_"+slot);r=R.find(x=>x.id==id)||{}}
+ const a=slot.endsWith("_d")?R.find(x=>x.id==uk(day+"_"+slot.slice(0,-1)+"a")):null,
+ hint=a&&a.hora?`<p class="mu" style="margin:6px 0 0">⏰ Ideal: ${dueD(a)} (2 h después de iniciar a comer)</p>`:"",
+ hv=r.hora||(day==iso(new Date())?new Date().toTimeString().slice(0,5):"");
+ dlg(`<h2>${s?slotName(slot):"Medición extra"} · ${fd(day)}</h2>
+ <label>Glucosa (mg/dL)</label><input id="g" type="number" inputmode="numeric" placeholder="Escribe el valor" value="${r.gluc||""}" style="font-size:28px;font-weight:700;text-align:center">
+ <div class="q"><button onclick="stepG(-5)">−5</button><button onclick="stepG(-1)">−1</button><button onclick="stepG(1)">+1</button><button onclick="stepG(5)">+5</button></div>
+ <label>Hora de la medición</label><input id="h" type="time" value="${hv}">${hint}
+ ${slot.endsWith("_a")?`<label>Hora en que empezaste a comer (opcional)</label><input id="ini" type="time" value="${r.ini||""}"><p class="mu" style="margin:6px 0 0">Si lo dejas vacío se asume 15 min después de esta medición.</p>`:""}
+ ${slot=="extra"?`<label>Motivo</label><select id="tg">${TAGS.map(o=>`<option ${r.tag==o?"selected":""}>${o}</option>`).join("")}</select>`:""}
+ <div class="g2"><div><label>Insulina (u)</label><input id="i" type="number" min="0" step="0.5" inputmode="decimal" placeholder="0" value="${r.ins??""}"></div>
+ <div><label>Tipo</label><select id="it"><option ${r.insTipo!="Basal"?"selected":""}>Rápida</option><option ${r.insTipo=="Basal"?"selected":""}>Basal</option></select></div></div>
+ <details ${r.comida||r.nota||(r.ejer&&r.ejer!="Ninguno")?"open":""}><summary>Más detalles (opcional)</summary>
+ <label>Ejercicio</label><select id="e">${["Ninguno","Ligero","Moderado","Intenso"].map(o=>`<option ${r.ejer==o?"selected":""}>${o}</option>`).join("")}</select>
+ <label>Alimentos</label><input id="c" type="text" placeholder="Ej. 2 tortillas, pollo" value="${esc(r.comida)}">
+ <label>Nota</label><input id="n" type="text" value="${esc(r.nota)}"></details>
+ <div id="al"></div><button class="btn" onclick="save('${id}','${slot}')">Guardar</button>
+ ${r.id?`<button class="btn d" onclick="rmAsk('${id}')">Borrar registro</button>`:""}<button class="btn s" onclick="render()">Cancelar</button>`);
+}
+async function save(id,slot){
+ const g=+$("#g").value,ins=$("#i").value,er=t=>{$("#al").innerHTML=`<div class="msg" style="background:var(--bad-s)">${t}</div>`};
+ if(!g||g<20||g>600)return er("Revisa la glucosa (entre 20 y 600 mg/dL).");
+ if(ins!==""&&(+ins<0||+ins>200))return er("Revisa la dosis de insulina.");
+ if(!$("#h").value)return er("Escribe la hora de la medición.");
+ if(!cfg.last){cfg.last=Date.now();sv()}
+ const ok=await put({id,u:cfg.cur,fecha:id.split("|").pop().slice(0,10),slot,gluc:g,ins:ins===""?null:+ins,insTipo:$("#it").value,hora:$("#h").value,ini:$("#ini")?.value||"",tag:$("#tg")?.value||"",comida:($("#c")?.value||"").trim(),ejer:$("#e")?.value||"Ninguno",nota:($("#n")?.value||"").trim()});
+ await render();
+ if(!ok)toast("⚠️ No se pudo guardar. Descarga un respaldo.",6000);
+ else if(g<cfg.lo)alertBox(g<54?"🔴 Glucosa muy baja ("+g+" mg/dL). Sigue las indicaciones de tu médico/a y avisa a alguien cercano.":note(g,slot));
+ else toast(note(g,slot));
+}
+
+/* ---------- pantalla: datos ---------- */
+function chart(R,n){
+ const D=[];for(let i=n-1;i>=0;i--){const f=iso(new Date(Date.now()-i*864e5));D.push(avg(R.filter(r=>r.fecha==f).map(r=>r.gluc)))}
+ const v=D.map((a,i)=>a!=null?{i,a}:null).filter(Boolean);if(v.length<2||n<2)return"";
+ const mx=Math.max(260,...v.map(d=>d.a)),W=300,H=110,x=i=>10+i*(W-20)/(n-1),y=a=>H-10-a/mx*(H-20),rd=n>45?2:3.5;
+ return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="margin-top:12px"><rect x="0" y="${y(cfg.hi)}" width="${W}" height="${y(cfg.lo)-y(cfg.hi)}" rx="4" fill="var(--ok)" opacity=".13"/><polyline fill="none" stroke="var(--pr)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${v.map(d=>x(d.i)+","+y(d.a)).join(" ")}"/>${v.map(d=>`<circle cx="${x(d.i)}" cy="${y(d.a)}" r="${rd}" fill="var(--card)" stroke="${col(d.a)}" stroke-width="2"/>`).join("")}</svg><p class="mu" style="margin:4px 0 0">Promedio diario · últimos ${n} días · franja verde = rango</p>`;
+}
+function tir(L){
+ const n=L.length,lo=Math.round(L.filter(r=>r.gluc<cfg.lo).length/n*100),hi=Math.round(L.filter(r=>r.gluc>lim(r.slot)).length/n*100),ok=Math.max(0,100-lo-hi);
+ return `<div class="tir"><div style="width:${lo}%;background:var(--bad)"></div><div style="width:${ok}%;background:var(--ok)"></div><div style="width:${hi}%;background:var(--wn)"></div></div><div style="display:flex;justify-content:space-between;font-size:14px;font-weight:600"><span style="color:var(--bad)">Bajo ${lo}%</span><span style="color:var(--ok)">En rango ${ok}%</span><span style="color:var(--wn)">Alto ${hi}%</span></div>`;
+}
+function vStat(R){
+ const P=inP(R),sel=psel();
+ if(!P.length)return alerts(R)+sel+'<div class="card" style="text-align:center"><p class="mu">Sin datos en este periodo.</p></div>';
+ const g=P.map(r=>r.gluc),av=avg(g),d=n=>iso(new Date(Date.now()-n*864e5)),
+ wk=avg(R.filter(r=>r.fecha>=d(6)).map(r=>r.gluc)),pw=avg(R.filter(r=>r.fecha>=d(13)&&r.fecha<d(6)).map(r=>r.gluc));
+ const per=SLOTS.map(s=>({s:s[0],n:slotName(s[0]),a:avg(P.filter(r=>r.slot==s[0]).map(r=>r.gluc))})).filter(x=>x.a!=null);
+ const mx=per.length?Math.max(...per.map(p=>p.a)):1,top=per.length?per.reduce((a,b)=>b.a>a.a?b:a):null;
+ const jumps=MEALS.map(([k,t])=>{const dd=[];new Set(P.map(r=>r.fecha)).forEach(f=>{const a=P.find(r=>r.fecha==f&&r.slot==k+"_a"),b=P.find(r=>r.fecha==f&&r.slot==k+"_d");if(a&&b)dd.push(b.gluc-a.gluc)});return{n:t,a:avg(dd)}}).filter(x=>x.a!=null);
+ const eC=avg(P.filter(r=>r.ejer&&r.ejer!="Ninguno").map(r=>r.gluc)),eN=avg(P.filter(r=>r.ejer=="Ninguno").map(r=>r.gluc));
+ return alerts(R)+sel+`<div class="card"><span class="mu">Promedio · ${g.length} mediciones</span><div class="big">${av} <span class="mu">mg/dL</span></div>${tir(P)}${chart(P,repDays)}
+ <div class="row" style="margin-top:10px"><span>Últimos 7 días / 7 anteriores</span><b>${wk??"–"} / ${pw??"–"}</b></div><div class="row"><span>Mínima / máxima</span><b>${Math.min(...g)} / ${Math.max(...g)}</b></div></div>
+ ${per.length?`<div class="card"><h2>Por horario</h2>${per.map(p=>`<div class="row"><span style="width:140px;font-size:14px">${p.n}</span><div style="flex:1;height:8px;background:var(--sub);border-radius:9px"><div style="height:8px;border-radius:9px;width:${p.a/mx*100}%;background:${col(p.a,p.s)}"></div></div><b>${p.a}</b></div>`).join("")}<div class="msg" style="background:var(--sub)">📈 Tu azúcar está más alta en: <b>${top.n}</b> (${top.a} mg/dL)</div></div>`:""}
+ ${jumps.length||(eC!=null&&eN!=null)?`<details class="card"><summary>Más análisis</summary>${jumps.map(j=>`<div class="row"><span>Cambio tras ${j.n.toLowerCase()}</span><b>${sg(j.a)} mg/dL</b></div>`).join("")}${eC!=null&&eN!=null?`<div class="row"><span>Con ejercicio</span><b>${eC}</b></div><div class="row"><span>Sin ejercicio</span><b>${eN}</b></div>`:""}</details>`:""}
+ <p class="mu" style="text-align:center">Datos informativos. Las decisiones de dosis las define tu médico/a.</p>`;
+}
+
+/* ---------- reporte para el médico: Fecha | Hora o relación con el alimento | Glucosa ---------- */
+function vRep(R){
+ const L=inP(R).sort(byDate),g=L.map(r=>r.gluc),today=iso(new Date()),from=iso(new Date(Date.now()-(repDays-1)*864e5)),
+ pac=(cfg.cur=="Yo"?cfg.name:cfg.cur)||"________________",
+ ins=L.some(r=>r.ins!=null),nt=L.some(r=>r.comida||r.nota||(r.ejer&&r.ejer!="Ninguno")),
+ bajas=L.filter(r=>r.gluc<cfg.lo).length,altas=L.filter(r=>r.gluc>lim(r.slot)).length;
+ let prev="";
+ const rows=L.map(r=>{const nw=r.fecha!=prev;prev=r.fecha;
+  return `<tr style="${nw?"border-top:2px solid var(--mu)":""}"><td style="white-space:nowrap">${fd(r.fecha)}</td><td>${esc(rel(r))}</td><td style="white-space:nowrap"><b style="color:${col(r.gluc,r.slot)}">${r.gluc}${flag(r.gluc,r.slot)}</b></td>${ins?`<td>${r.ins!=null?r.ins+(r.insTipo=="Basal"?" basal":" rápida"):""}</td>`:""}${nt?`<td>${[esc(r.comida),r.ejer&&r.ejer!="Ninguno"?"Ejercicio "+esc(r.ejer).toLowerCase():"",esc(r.nota)].filter(Boolean).join(" · ")}</td>`:""}</tr>`}).join("");
+ return psel()+`<div class="card"><h2>Reporte de glucosa</h2>
+ <p style="margin:0 0 4px">Paciente: <b>${esc(pac)}</b> · Médico/a: <b>${esc(cfg.doc)||"________________"}</b></p>
+ <p class="mu" style="margin:0">Periodo: ${fd(from)} al ${fd(today)} · Metas (mg/dL): antes de comer ${cfg.lo}–${cfg.hb} · 2 h después ${cfg.lo}–${cfg.hi} · ↑ arriba de meta, ↓ abajo de meta</p>
+ ${g.length?`<p style="margin:12px 0 0">Promedio <b>${avg(g)}</b> · Mín <b>${Math.min(...g)}</b> · Máx <b>${Math.max(...g)}</b> · ${g.length} mediciones en ${new Set(L.map(r=>r.fecha)).size} días · Bajas: <b>${bajas}</b> · Altas: <b>${altas}</b></p>${tir(L)}
+ <div style="overflow-x:auto;margin-top:14px"><table class="rt"><thead><tr><th>Fecha</th><th>Hora o relación con el alimento</th><th>Glucosa</th>${ins?"<th>Insulina</th>":""}${nt?"<th>Notas</th>":""}</tr></thead><tbody>${rows}</tbody></table></div>`:"<p class='mu'>Sin datos en este periodo.</p>"}</div>
+ <button class="btn noprint" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button><button class="btn s noprint" onclick="tab='resp';render()">Volver</button>`;
+}
+
+/* ---------- ajustes, perfiles y respaldo ---------- */
+function gurl(h,tx){const d=iso(new Date()).replace(/-/g,""),z=x=>d+"T"+x.replace(":","")+"00";return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(tx)+"&dates="+z(h)+"/"+z(addMin(h,10))+"&details="+encodeURIComponent("Mide tu glucosa y regístrala en la app.")+"&recur="+encodeURIComponent("RRULE:FREQ=DAILY")}
+function ics(){
+ const d=iso(new Date()).replace(/-/g,""),z=h=>d+"T"+h.replace(":","")+"00",st=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z",ev=[];
+ MEALS.forEach(([k,t,ic,e],j)=>[[k+"_a",cfg.t[j],"Medir glucosa: 15 min antes de iniciar "+e],[k+"_d",addMin(cfg.t[j],135),"Medir glucosa: 2 h despues de iniciar "+e+" (hora aproximada)"]].forEach(([sl,h,tx])=>{
+  ev.push(["BEGIN:VEVENT","UID:glucosa-"+sl+"@control-glucosa","DTSTAMP:"+st,"DTSTART:"+z(h),"DURATION:PT10M","RRULE:FREQ=DAILY","SUMMARY:"+tx,"DESCRIPTION:Mide tu glucosa y registrala en la app.","BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+tx,"TRIGGER:PT0M","END:VALARM","BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Recuerda: "+tx,"TRIGGER:PT10M","END:VALARM","END:VEVENT"].join("\r\n"))}));
+ dl("recordatorios-glucosa.ics","BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Control de glucosa//ES\r\nCALSCALE:GREGORIAN\r\n"+ev.join("\r\n")+"\r\nEND:VCALENDAR\r\n","text/calendar;charset=utf-8");
+ toast("Archivo descargado: ábrelo para agregarlo al calendario",6000);
+}
+function rem(on){cfg.rem=on;sv();if(on)try{Notification.requestPermission()}catch(e){}}
+function setM(k,v){v=+v;const n={...cfg,[k]:v};if(!(n.lo>=20&&n.lo<n.hb&&n.lo<n.hi&&Math.max(n.hb,n.hi)<=400)){toast("Revisa las metas: el mínimo debe ser menor que los máximos.",5000);return render()}cfg[k]=v;sv()}
+function addU(){dlg(`<h2>Nombre de la persona</h2><input id="pn" type="text" maxlength="40" placeholder="Nombre completo"><button class="btn" onclick="addU2()">Crear perfil</button><button class="btn s" onclick="render()">Cancelar</button>`);setTimeout(()=>$("#pn")&&$("#pn").focus(),50)}
+function addU2(){const n=($("#pn").value||"").replace(/[^\wÁ-ú ]/g,"").trim();if(n&&!cfg.u.includes(n)){cfg.u.push(n);cfg.cur=n;sv();render();toast("Perfil creado: "+n)}else render()}
+function delU(){if(cfg.cur=="Yo")return;ask("¿Borrar el perfil «"+esc(cfg.cur)+"» y TODOS sus registros?","Sí, borrar todo",async()=>{for(const x of await all())await del(x.id);cfg.u=cfg.u.filter(u=>u!=cfg.cur);cfg.cur="Yo";sv();render();toast("Perfil borrado")})}
+function vBack(R){
+ const last=cfg.last?new Date(cfg.last).toLocaleDateString("es-MX"):"nunca";
+ const gl=MEALS.flatMap(([k,t,ic,e],j)=>[[cfg.t[j],"Medir glucosa: 15 min antes de iniciar "+e,t+" · antes"],[addMin(cfg.t[j],135),"Medir glucosa: 2 h después de iniciar "+e+" (hora aproximada)",t+" · 2 h después"]]);
+ return `<div class="card"><h2>Perfil</h2><select onchange="cfg.cur=this.value;sv();render()">${cfg.u.map(u=>`<option ${u==cfg.cur?"selected":""}>${esc(u)}</option>`).join("")}</select><button class="btn s" onclick="addU()">＋ Agregar persona</button>${cfg.cur!="Yo"?`<button class="btn d" onclick="delU()">Borrar este perfil</button>`:""}</div>
+ <div class="card"><h2>Datos para el reporte</h2>${cfg.cur=="Yo"?`<label style="margin-top:0">Nombre completo del paciente</label><input type="text" value="${esc(cfg.name)}" onchange="cfg.name=this.value.trim();sv();render()">`:""}<label>Nombre del médico/a</label><input type="text" value="${esc(cfg.doc)}" onchange="cfg.doc=this.value.trim();sv()"><button class="btn" onclick="tab='rep';render()">Ver reporte / PDF</button></div>
+ <div class="card"><h2>Metas de glucosa (mg/dL)</h2><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px"><div><label style="margin-top:0">Mínimo</label><input type="number" value="${cfg.lo}" onchange="setM('lo',this.value)"></div><div><label style="margin-top:0">Máx. antes</label><input type="number" value="${cfg.hb}" onchange="setM('hb',this.value)"></div><div><label style="margin-top:0">Máx. 2 h después</label><input type="number" value="${cfg.hi}" onchange="setM('hi',this.value)"></div></div><p class="mu">Pregunta a tu médico/a qué metas debes usar y ajústalas aquí.</p></div>
+ <div class="card"><h2>Recordatorios</h2><p class="mu" style="margin-top:0">Toca cada botón: se abre Google Calendar con el recordatorio ya escrito y solo tienes que tocar <b>Guardar</b>. Se repite todos los días y avisa aunque la app esté cerrada. Son 6, uno por cada medición.</p>${gl.map(([h,tx,lb])=>`<a class="btn s" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(gurl(h,tx))}">📅 ${lb} · ${h}</a>`).join("")}<details><summary>Otra forma (iPhone o archivo)</summary><button class="btn s" onclick="ics()">⬇️ Descargar archivo de calendario (.ics)</button></details><label style="text-transform:none;font-size:16px;color:var(--tx);display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" style="width:20px;height:20px" ${cfg.rem?"checked":""} onchange="rem(this.checked)"> Avisos dentro de la app (solo con la app abierta)</label><p class="mu">Funcionan solo con la app abierta y en pantalla; en Android pueden no sonar con el teléfono bloqueado. Usa también una alarma del teléfono. El aviso de “2 h después” se calcula solo a partir de cuando empezaste a comer.</p><details><summary>Horas en que sueles medir “antes”</summary>${MEALS.map(([k,t],i)=>`<label>Antes de ${t.toLowerCase()}</label><input type="time" value="${cfg.t[i]}" onchange="cfg.t[${i}]=this.value;sv()">`).join("")}</details></div>
+ <div class="card"><h2>Respaldo de tus datos</h2><p class="mu" style="margin-top:0">${useMem?"⚠️ Este navegador no permite guardar datos: se perderán al cerrar. Descarga un respaldo.":"✅ Guardado en este dispositivo."} ${R.length} registros de ${esc(cfg.cur)} · Último respaldo: ${last}</p><button class="btn" onclick="exp()">⬇️ Descargar respaldo completo</button><button class="btn s" onclick="shareB()">📤 Compartir respaldo (WhatsApp, correo)</button><button class="btn s" onclick="csv()">📊 Exportar a Excel (.csv)</button><label>Restaurar respaldo</label><input type="file" accept=".json" onchange="imp(this.files[0]);this.value=''"><p class="mu">El respaldo incluye a todos los perfiles, metas y horarios.</p><details><summary>Cómo evitar perder datos</summary><p class="mu">Abre siempre la app desde la misma dirección y con el mismo navegador (en Android, Chrome). Si borras los datos de navegación o “datos de sitios”, se pierden los registros. Puedes agregarla a la pantalla de inicio: menú ⋮ de Chrome → Agregar a pantalla de inicio. Descarga un respaldo cada semana.</p></details></div>`;
+}
+async function bk(){return JSON.stringify({v:2,cfg,reg:await allRaw()})}
+async function exp(){cfg.last=Date.now();sv();dl("respaldo-glucosa-"+iso(new Date())+".json",await bk(),"application/json");toast("Respaldo descargado");render()}
+async function shareB(){try{const f=new File([await bk()],"respaldo-glucosa-"+iso(new Date())+".json",{type:"application/json"});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Respaldo de glucosa"});cfg.last=Date.now();sv();render()}else toast("Aquí no se puede compartir: usa Descargar",5000)}catch(e){}}
+async function csv(){const R=(await allRaw()).sort(byDate),q=s=>'"'+String(s||"").replace(/"/g,'""')+'"';
+ dl("glucosa.csv","\uFEFFpersona,fecha,momento,hora,glucosa,insulina,tipo_insulina,inicio_comida,motivo,ejercicio,comida,nota\n"+R.map(r=>[q(r.u||"Yo"),r.fecha,q(slotName(r.slot)),r.hora||"",r.gluc,r.ins??"",r.insTipo||"",r.ini||"",q(r.tag),r.ejer||"",q(r.comida),q(r.nota)].join(",")).join("\n"),"text/csv;charset=utf-8");toast("Excel descargado")}
+function imp(f){if(!f)return;const r=new FileReader();r.onload=async()=>{try{
+ const o=JSON.parse(r.result),cl=s=>String(s??"").replace(/[^\w|\-Á-ú ]/g,""),tm=s=>/^\d\d:\d\d$/.test(s)?s:"";
+ const a=(Array.isArray(o)?o:o.reg).filter(x=>x&&x.id&&+x.gluc&&/^\d{4}-\d\d-\d\d$/.test(x.fecha)).map(x=>({id:cl(x.id),u:cl(x.u||"Yo"),fecha:x.fecha,slot:cl(x.slot),gluc:+x.gluc,ins:x.ins==null?null:+x.ins,insTipo:x.insTipo=="Basal"?"Basal":"Rápida",hora:tm(x.hora),ini:tm(x.ini),tag:String(x.tag||""),comida:String(x.comida||""),ejer:String(x.ejer||"Ninguno"),nota:String(x.nota||"")}));
+ if(o.cfg){["lo","hi","hb"].forEach(k=>+o.cfg[k]&&(cfg[k]=+o.cfg[k]));if(Array.isArray(o.cfg.t)&&o.cfg.t.length==3&&o.cfg.t.every(x=>tm(x)))cfg.t=o.cfg.t;["name","doc"].forEach(k=>o.cfg[k]!=null&&(cfg[k]=String(o.cfg[k])))}
+ fixT();
+ for(const x of a){await put(x);if(!cfg.u.includes(x.u))cfg.u.push(x.u)}
+ (o.cfg?.u||[]).map(cl).forEach(u=>{if(u&&!cfg.u.includes(u))cfg.u.push(u)});
+ sv();toast("Listo: "+a.length+" registros restaurados");render()}catch(e){toast("Archivo no válido")}};r.readAsText(f)}
+
+/* ---------- inicio ---------- */
+document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(b){tab=b.dataset.t;render()}};
+applyTheme();
+openDB().then(loadCfg).then(()=>{applyTheme();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}render()});
+</script></body></html>
